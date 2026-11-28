@@ -9,10 +9,11 @@ Pre-entrega Módulo 1 — Programación Backend III: Testing y Escalabilidad (Co
 ## 📁 Estructura del proyecto
 
 ```
-shipnow/
+Backend-III/
 ├── .env.example            # Claves necesarias, sin valores reales
 ├── .gitignore              # Excluye node_modules y .env
 ├── package.json
+├── package-lock.json       # Versiones exactas de las dependencias
 └── src/
     ├── server.js           # Arranque: valida config, conecta a Mongo y levanta el server
     ├── app.js              # Configuración de Express (middlewares y rutas)
@@ -40,8 +41,8 @@ shipnow/
 
 1. Clonar el repositorio:
    ```bash
-   git clone https://github.com/TU_USUARIO/shipnow.git
-   cd shipnow
+   git clone https://github.com/juansecamp/Backend-III.git
+   cd Backend-III
    ```
 2. Instalar dependencias:
    ```bash
@@ -49,7 +50,8 @@ shipnow/
    ```
 3. Crear el archivo `.env` a partir del ejemplo y completar los valores:
    ```bash
-   cp .env.example .env
+   cp .env.example .env              # Linux / Mac
+   Copy-Item .env.example .env       # Windows (PowerShell)
    ```
    ```env
    PORT=8080
@@ -69,7 +71,8 @@ shipnow/
 Si se borra, por ejemplo, `MONGODB_URI` del `.env`, la app **no arranca** y muestra:
 
 ```
-Error: [config] Faltan variables de entorno obligatorias: MONGODB_URI. Revisá tu archivo .env (podés usar .env.example como guía).
+❌ ShipNow no pudo iniciar:
+   [config] Faltan variables de entorno obligatorias: MONGODB_URI. Revisá tu archivo .env (podés usar .env.example como guía).
 ```
 
 También valida que `PORT` sea un número y que `NODE_ENV` sea `development`, `production` o `test`.

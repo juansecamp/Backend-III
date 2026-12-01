@@ -1,4 +1,3 @@
-// Configuración de Express: middlewares y rutas. No arranca el servidor (eso lo hace server.js).
 import express from 'express';
 import productsRouter from './routes/products.router.js';
 import usersRouter from './routes/users.router.js';

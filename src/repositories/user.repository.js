@@ -1,53 +1,47 @@
-// REPOSITORY: único lugar que conoce Mongoose/MongoDB para Usuarios.
-// Encapsula: filtro por defecto (solo usuarios activos) y proyección que
-// NUNCA expone la contraseña. NO contiene lógica de negocio.
 import { isValidObjectId } from 'mongoose';
 import { UserModel } from '../models/user.model.js';
 
-const DEFAULT_FILTER = { isActive: true };
-
-// La contraseña jamás sale del repository en las consultas públicas.
-const PUBLIC_PROJECTION = { password: 0, __v: 0 };
+// solo usuarios activos
+const defaultFilter = { isActive: true };
+// la password nunca sale del repository
+const projection = { password: 0, __v: 0 };
 
 class UserRepository {
   async getAll(filter = {}) {
-    return UserModel.find({ ...DEFAULT_FILTER, ...filter }, PUBLIC_PROJECTION)
-      .sort({ createdAt: -1 })
-      .lean();
+    return UserModel.find({ ...defaultFilter, ...filter }, projection).sort({ createdAt: -1 }).lean();
   }
 
   async getById(id) {
     if (!isValidObjectId(id)) return null;
-    return UserModel.findOne({ _id: id, ...DEFAULT_FILTER }, PUBLIC_PROJECTION).lean();
+    return UserModel.findOne({ _id: id, ...defaultFilter }, projection).lean();
   }
 
-  // Busca por email incluyendo usuarios inactivos (para evitar duplicados).
+  // aca busco tambien los inactivos para no repetir emails
   async existsByEmail(email) {
-    const found = await UserModel.exists({ email: email.toLowerCase() });
-    return Boolean(found);
+    const user = await UserModel.exists({ email: email.toLowerCase() });
+    return Boolean(user);
   }
 
   async create(data) {
-    const created = await UserModel.create(data);
-    return this.getById(created._id);
+    const newUser = await UserModel.create(data);
+    return this.getById(newUser._id);
   }
 
   async update(id, data) {
     if (!isValidObjectId(id)) return null;
-    return UserModel.findOneAndUpdate({ _id: id, ...DEFAULT_FILTER }, data, {
+    return UserModel.findOneAndUpdate({ _id: id, ...defaultFilter }, data, {
       new: true,
       runValidators: true,
-      projection: PUBLIC_PROJECTION,
+      projection,
     }).lean();
   }
 
-  // Baja lógica del usuario.
   async deactivate(id) {
     if (!isValidObjectId(id)) return null;
     return UserModel.findOneAndUpdate(
-      { _id: id, ...DEFAULT_FILTER },
+      { _id: id, ...defaultFilter },
       { isActive: false },
-      { new: true, projection: PUBLIC_PROJECTION }
+      { new: true, projection }
     ).lean();
   }
 }

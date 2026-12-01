@@ -1,15 +1,12 @@
-// ÚNICO archivo del proyecto que lee process.env.
-// Carga el .env, valida las variables críticas y exporta un objeto ya validado.
 import dotenv from 'dotenv';
 import { NODE_ENVS } from '../constants/index.js';
 
 dotenv.config();
 
-const REQUIRED_VARS = ['PORT', 'MONGODB_URI', 'NODE_ENV'];
+// variables obligatorias, si falta alguna (o esta vacia) la app no arranca
+const requiredVars = ['PORT', 'MONGODB_URI', 'NODE_ENV'];
 
-const missing = REQUIRED_VARS.filter(
-  (key) => !process.env[key] || process.env[key].trim() === ''
-);
+const missing = requiredVars.filter((key) => !process.env[key] || process.env[key].trim() === '');
 
 if (missing.length > 0) {
   throw new Error(

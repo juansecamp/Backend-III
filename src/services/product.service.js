@@ -1,21 +1,22 @@
-// SERVICE: lógica de negocio de Productos.
-// Valida datos, decide el estado según el stock y aplica reglas antes de llamar al Repository.
-// No sabe nada de Mongoose ni de req/res.
 import productRepository from '../repositories/product.repository.js';
 import { PRODUCT_STATUS, HTTP_STATUS } from '../constants/index.js';
 import AppError from '../utils/AppError.js';
 
-const ALLOWED_FIELDS = ['title', 'description', 'code', 'price', 'stock', 'category', 'status'];
-const REQUIRED_FIELDS = ['title', 'code', 'price', 'category'];
+const allowedFields = ['title', 'description', 'code', 'price', 'stock', 'category', 'status'];
+const requiredFields = ['title', 'code', 'price', 'category'];
 
-// Se queda solo con los campos permitidos (evita que el cliente toque isDeleted, _id, etc.)
-const pickAllowed = (data) =>
-  Object.fromEntries(Object.entries(data).filter(([key]) => ALLOWED_FIELDS.includes(key)));
+// me quedo solo con los campos que se pueden mandar
+const cleanData = (data) => {
+  const result = {};
+  for (const field of allowedFields) {
+    if (data[field] !== undefined) result[field] = data[field];
+  }
+  return result;
+};
 
-// Regla de negocio: el estado se calcula a partir del stock,
-// salvo que el producto esté discontinuado.
-const resolveStatus = (stock, requestedStatus) => {
-  if (requestedStatus === PRODUCT_STATUS.DISCONTINUED) return PRODUCT_STATUS.DISCONTINUED;
+// el estado depende del stock, salvo que este discontinuado
+const getStatus = (stock, status) => {
+  if (status === PRODUCT_STATUS.DISCONTINUED) return PRODUCT_STATUS.DISCONTINUED;
   return stock > 0 ? PRODUCT_STATUS.AVAILABLE : PRODUCT_STATUS.OUT_OF_STOCK;
 };
 
@@ -29,8 +30,7 @@ const validateNumbers = ({ price, stock }) => {
 };
 
 class ProductService {
-  // Por defecto solo se muestran productos con stock disponible.
-  // Con includeOutOfStock=true se listan todos (ej: para un panel de admin).
+  // por defecto solo muestro los que tienen stock
   async getProducts({ includeOutOfStock = false } = {}) {
     const filter = includeOutOfStock ? {} : { status: PRODUCT_STATUS.AVAILABLE };
     return productRepository.getAll(filter);
@@ -43,36 +43,40 @@ class ProductService {
   }
 
   async createProduct(data) {
-    const product = pickAllowed(data);
+    const product = cleanData(data);
 
-    const missing = REQUIRED_FIELDS.filter((f) => product[f] === undefined || product[f] === '');
-    if (missing.length) {
+    const missing = requiredFields.filter((f) => product[f] === undefined || product[f] === '');
+    if (missing.length > 0) {
       throw new AppError(`Faltan campos obligatorios: ${missing.join(', ')}`, HTTP_STATUS.BAD_REQUEST);
     }
 
     product.stock = product.stock ?? 0;
     validateNumbers(product);
 
-    if (await productRepository.getByCode(product.code)) {
+    const exists = await productRepository.getByCode(product.code);
+    if (exists) {
       throw new AppError(`Ya existe un producto con el código "${product.code}"`, HTTP_STATUS.CONFLICT);
     }
 
-    product.status = resolveStatus(product.stock, product.status);
+    product.status = getStatus(product.stock, product.status);
     return productRepository.create(product);
   }
 
   async updateProduct(id, data) {
     const current = await this.getProductById(id);
-    const changes = pickAllowed(data);
+    const changes = cleanData(data);
     validateNumbers(changes);
 
-    if (changes.code && changes.code !== current.code && (await productRepository.getByCode(changes.code))) {
-      throw new AppError(`Ya existe un producto con el código "${changes.code}"`, HTTP_STATUS.CONFLICT);
+    if (changes.code && changes.code !== current.code) {
+      const exists = await productRepository.getByCode(changes.code);
+      if (exists) {
+        throw new AppError(`Ya existe un producto con el código "${changes.code}"`, HTTP_STATUS.CONFLICT);
+      }
     }
 
-    const newStock = changes.stock ?? current.stock;
-    const newStatus = changes.status ?? current.status;
-    changes.status = resolveStatus(newStock, newStatus);
+    const stock = changes.stock ?? current.stock;
+    const status = changes.status ?? current.status;
+    changes.status = getStatus(stock, status);
 
     return productRepository.update(id, changes);
   }

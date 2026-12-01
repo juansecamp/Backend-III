@@ -1,6 +1,3 @@
-// CONTROLLER: única puerta de entrada HTTP para Usuarios.
-// Lee req, llama al Service y responde con el status code adecuado.
-// NO importa Mongoose ni conoce la base de datos.
 import userService from '../services/user.service.js';
 import { HTTP_STATUS } from '../constants/index.js';
 

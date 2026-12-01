@@ -1,5 +1,4 @@
-// Middleware centralizado de errores: así los controllers no repiten try/catch con res.status(500).
-import config from '../config/index.js';
+import config from '../config/env.config.js';
 import { HTTP_STATUS, NODE_ENVS } from '../constants/index.js';
 
 export const notFoundHandler = (req, res) => {
@@ -11,7 +10,7 @@ export const notFoundHandler = (req, res) => {
 
 // eslint-disable-next-line no-unused-vars
 export const errorHandler = (err, req, res, next) => {
-  // JSON mal formado en el body
+  // body con json mal escrito
   if (err.type === 'entity.parse.failed') {
     return res.status(HTTP_STATUS.BAD_REQUEST).json({ status: 'error', error: 'JSON inválido en el body' });
   }
@@ -21,10 +20,9 @@ export const errorHandler = (err, req, res, next) => {
 
   if (isServerError) console.error(err);
 
-  res.status(statusCode).json({
-    status: 'error',
-    // En producción no mostramos detalles internos de errores 500
-    error:
-      isServerError && config.nodeEnv === NODE_ENVS.PRODUCTION ? 'Error interno del servidor' : err.message,
-  });
+  // en produccion no muestro el detalle de los errores 500
+  const message =
+    isServerError && config.nodeEnv === NODE_ENVS.PRODUCTION ? 'Error interno del servidor' : err.message;
+
+  res.status(statusCode).json({ status: 'error', error: message });
 };

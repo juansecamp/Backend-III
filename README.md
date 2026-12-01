@@ -18,13 +18,11 @@ Backend-III/
     ├── server.js           # Arranque: valida config, conecta a Mongo y levanta el server
     ├── app.js              # Configuración de Express (middlewares y rutas)
     ├── config/
-    │   ├── env.config.js   # ÚNICO lugar que lee process.env; valida PORT, MONGODB_URI y NODE_ENV
-    │   ├── index.js        # Re-exporta la configuración
-    │   └── database.config.js  # Conexión a MongoDB
+    │   ├── env.config.js   # Único lugar que lee process.env; valida PORT, MONGODB_URI y NODE_ENV
+    │   └── database.config.js  # Conexión a MongoDB (timeout de 5 segundos)
     ├── constants/
     │   └── index.js        # Objetos congelados: USER_ROLES, PRODUCT_STATUS, NODE_ENVS, HTTP_STATUS
     ├── utils/
-    │   ├── constants.js    # Re-exporta constants/index.js
     │   └── AppError.js     # Error de negocio con status HTTP
     ├── models/             # Solo esquemas de Mongoose
     ├── repositories/       # Único lugar que usa los modelos de Mongoose
@@ -76,6 +74,8 @@ Si se borra, por ejemplo, `MONGODB_URI` del `.env`, la app **no arranca** y mues
 ```
 
 También valida que `PORT` sea un número y que `NODE_ENV` sea `development`, `production` o `test`.
+
+Si la URI es válida pero MongoDB no responde, la conexión se corta a los **5 segundos** (`serverSelectionTimeoutMS: 5000`) en lugar de quedar esperando los 30 segundos que usa Mongoose por defecto.
 
 ## 🔌 Endpoints
 

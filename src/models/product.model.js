@@ -1,4 +1,3 @@
-// El modelo SOLO define el esquema. Sin lógica de negocio ni de controladores.
 import mongoose from 'mongoose';
 import { PRODUCT_STATUS } from '../constants/index.js';
 

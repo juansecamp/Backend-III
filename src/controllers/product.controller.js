@@ -1,12 +1,10 @@
-// CONTROLLER: única puerta de entrada HTTP para Productos.
-// Lee req, llama al Service y responde con el status code adecuado.
-// NO importa Mongoose ni conoce la base de datos.
 import productService from '../services/product.service.js';
 import { HTTP_STATUS } from '../constants/index.js';
 
 class ProductController {
   getAll = async (req, res, next) => {
     try {
+      // con ?all=true trae tambien los que no tienen stock
       const includeOutOfStock = req.query.all === 'true';
       const products = await productService.getProducts({ includeOutOfStock });
       res.status(HTTP_STATUS.OK).json({ status: 'success', payload: products });

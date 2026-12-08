@@ -29,15 +29,20 @@ const validateNumbers = ({ price, stock }) => {
   }
 };
 
-class ProductService {
+export class ProductService {
+  // recibo el repository por constructor para poder cambiarlo por uno falso en los tests
+  constructor(repository) {
+    this.repository = repository;
+  }
+
   // por defecto solo muestro los que tienen stock
   async getProducts({ includeOutOfStock = false } = {}) {
     const filter = includeOutOfStock ? {} : { status: PRODUCT_STATUS.AVAILABLE };
-    return productRepository.getAll(filter);
+    return this.repository.getAll(filter);
   }
 
   async getProductById(id) {
-    const product = await productRepository.getById(id);
+    const product = await this.repository.getById(id);
     if (!product) throw new AppError('Producto no encontrado', HTTP_STATUS.NOT_FOUND);
     return product;
   }
@@ -53,13 +58,13 @@ class ProductService {
     product.stock = product.stock ?? 0;
     validateNumbers(product);
 
-    const exists = await productRepository.getByCode(product.code);
+    const exists = await this.repository.getByCode(product.code);
     if (exists) {
       throw new AppError(`Ya existe un producto con el código "${product.code}"`, HTTP_STATUS.CONFLICT);
     }
 
     product.status = getStatus(product.stock, product.status);
-    return productRepository.create(product);
+    return this.repository.create(product);
   }
 
   async updateProduct(id, data) {
@@ -68,24 +73,27 @@ class ProductService {
     validateNumbers(changes);
 
     if (changes.code && changes.code !== current.code) {
-      const exists = await productRepository.getByCode(changes.code);
+      const exists = await this.repository.getByCode(changes.code);
       if (exists) {
         throw new AppError(`Ya existe un producto con el código "${changes.code}"`, HTTP_STATUS.CONFLICT);
       }
     }
 
-    const stock = changes.stock ?? current.stock;
-    const status = changes.status ?? current.status;
-    changes.status = getStatus(stock, status);
+    // el status solo se recalcula si cambia el stock o el status, si no lo dejo como esta
+    if (changes.stock !== undefined || changes.status !== undefined) {
+      const stock = changes.stock ?? current.stock;
+      const status = changes.status ?? current.status;
+      changes.status = getStatus(stock, status);
+    }
 
-    return productRepository.update(id, changes);
+    return this.repository.update(id, changes);
   }
 
   async deleteProduct(id) {
-    const deleted = await productRepository.softDelete(id);
+    const deleted = await this.repository.softDelete(id);
     if (!deleted) throw new AppError('Producto no encontrado', HTTP_STATUS.NOT_FOUND);
     return deleted;
   }
 }
 
-export default new ProductService();
+export default new ProductService(productRepository);

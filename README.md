@@ -35,7 +35,7 @@ Backend-III/
 
 ## ▶️ Cómo correr el proyecto localmente
 
-**Requisitos:** Node.js 18 o superior y una base de MongoDB (local o [MongoDB Atlas](https://www.mongodb.com/atlas)).
+**Requisitos:** Node.js 18 o superior (declarado en `engines` del `package.json`) y una base de MongoDB (local o [MongoDB Atlas](https://www.mongodb.com/atlas)).
 
 1. Clonar el repositorio:
    ```bash
@@ -75,7 +75,7 @@ Si se borra, por ejemplo, `MONGODB_URI` del `.env`, la app **no arranca** y mues
 
 También valida que `PORT` sea un número y que `NODE_ENV` sea `development`, `production` o `test`.
 
-Si la URI es válida pero MongoDB no responde, la conexión se corta a los **5 segundos** (`serverSelectionTimeoutMS: 5000`) en lugar de quedar esperando los 30 segundos que usa Mongoose por defecto.
+Antes de conectar se muestra `⏳ Conectando a MongoDB...`. Si la URI es válida pero MongoDB no responde, la conexión se corta a los **5 segundos** (`serverSelectionTimeoutMS: 5000`) en lugar de quedar esperando los 30 segundos que usa Mongoose por defecto.
 
 ## 🔌 Endpoints
 
@@ -87,7 +87,7 @@ Si la URI es válida pero MongoDB no responde, la conexión se corta a los **5 s
 | GET | `/api/products?all=true` | Lista todos los productos (incluye sin stock) |
 | GET | `/api/products/:pid` | Obtiene un producto por ID |
 | POST | `/api/products` | Crea un producto |
-| PUT | `/api/products/:pid` | Actualiza un producto |
+| PATCH | `/api/products/:pid` | Actualiza parcialmente un producto |
 | DELETE | `/api/products/:pid` | Borrado lógico de un producto |
 
 Ejemplo de body para crear:
@@ -109,7 +109,7 @@ Ejemplo de body para crear:
 | GET | `/api/users` | Lista usuarios activos (sin contraseña) |
 | GET | `/api/users/:uid` | Obtiene un usuario por ID |
 | POST | `/api/users` | Crea un usuario (contraseña encriptada con bcrypt) |
-| PUT | `/api/users/:uid` | Actualiza nombre, apellido o rol |
+| PATCH | `/api/users/:uid` | Actualiza nombre, apellido o rol |
 | DELETE | `/api/users/:uid` | Baja lógica del usuario |
 
 Ejemplo de body para crear:
@@ -133,7 +133,7 @@ El criterio fue: **el Repository sabe *cómo* se guardan y buscan los datos; el 
 - **Detalles técnicos**: validar que un ID sea un `ObjectId` válido, usar `.lean()`, ordenar por fecha, implementar el borrado lógico.
 
 **En el Service** dejé las reglas de negocio:
-- El **estado del producto se calcula a partir del stock** (`AVAILABLE` / `OUT_OF_STOCK`), salvo que esté `DISCONTINUED`.
+- El **estado del producto se calcula a partir del stock** (`AVAILABLE` / `OUT_OF_STOCK`), salvo que esté `DISCONTINUED`. En una actualización solo se recalcula si cambia el `stock` o el `status`.
 - Por defecto **se ocultan los productos sin stock** al listar.
 - Validaciones: campos obligatorios, precio y stock no negativos, código de producto y email **no duplicados**, rol válido.
 - **Encriptar la contraseña** y asignar el rol por defecto (`USER_ROLES.USER`).
@@ -141,6 +141,7 @@ El criterio fue: **el Repository sabe *cómo* se guardan y buscan los datos; el 
 Beneficios de esta separación:
 - Si mañana cambio MongoDB por otra base de datos, **solo reescribo los repositories**; services y controllers no se tocan.
 - La lógica de negocio se puede **testear** reemplazando el repository por uno falso, sin necesitar una base de datos real (útil para los próximos módulos de testing).
+- Los Services reciben el repository **por constructor** (`new ProductService(productRepository)`), así en los tests se les puede pasar un repository falso.
 - El Controller queda enfocado solo en HTTP (leer `req`, responder con el status correcto) y **nunca importa Mongoose**.
 
 ## ✅ Checklist de la consigna

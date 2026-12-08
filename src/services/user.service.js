@@ -7,13 +7,18 @@ const SALT_ROUNDS = 10;
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const validRoles = Object.values(USER_ROLES);
 
-class UserService {
+export class UserService {
+  // recibo el repository por constructor para poder cambiarlo por uno falso en los tests
+  constructor(repository) {
+    this.repository = repository;
+  }
+
   async getUsers() {
-    return userRepository.getAll();
+    return this.repository.getAll();
   }
 
   async getUserById(id) {
-    const user = await userRepository.getById(id);
+    const user = await this.repository.getById(id);
     if (!user) throw new AppError('Usuario no encontrado', HTTP_STATUS.NOT_FOUND);
     return user;
   }
@@ -35,14 +40,14 @@ class UserService {
       throw new AppError(`Rol inválido. Valores permitidos: ${validRoles.join(', ')}`, HTTP_STATUS.BAD_REQUEST);
     }
 
-    const exists = await userRepository.existsByEmail(email);
+    const exists = await this.repository.existsByEmail(email);
     if (exists) {
       throw new AppError('Ya existe un usuario con ese email', HTTP_STATUS.CONFLICT);
     }
 
     const hashedPassword = await bcrypt.hash(password, SALT_ROUNDS);
 
-    return userRepository.create({
+    return this.repository.create({
       firstName,
       lastName,
       email,
@@ -64,14 +69,14 @@ class UserService {
     if (lastName !== undefined) changes.lastName = lastName;
     if (role !== undefined) changes.role = role;
 
-    return userRepository.update(id, changes);
+    return this.repository.update(id, changes);
   }
 
   async deleteUser(id) {
-    const user = await userRepository.deactivate(id);
+    const user = await this.repository.deactivate(id);
     if (!user) throw new AppError('Usuario no encontrado', HTTP_STATUS.NOT_FOUND);
     return user;
   }
 }
 
-export default new UserService();
+export default new UserService(userRepository);

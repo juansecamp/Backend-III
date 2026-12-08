@@ -16,6 +16,12 @@ class UserRepository {
     return UserModel.findOne({ _id: id, ...defaultFilter }, projection).lean();
   }
 
+  // devuelve solo los ids de los usuarios activos con ese rol
+  async getIdsByRole(role) {
+    const users = await UserModel.find({ ...defaultFilter, role }, { _id: 1 }).lean();
+    return users.map((user) => user._id.toString());
+  }
+
   // aca busco tambien los inactivos para no repetir emails
   async existsByEmail(email) {
     const user = await UserModel.exists({ email: email.toLowerCase() });
@@ -25,6 +31,12 @@ class UserRepository {
   async create(data) {
     const newUser = await UserModel.create(data);
     return this.getById(newUser._id);
+  }
+
+  // para la carga masiva de mocks, devuelve cuantos se insertaron
+  async insertMany(users) {
+    const result = await UserModel.insertMany(users);
+    return result.length;
   }
 
   async update(id, data) {

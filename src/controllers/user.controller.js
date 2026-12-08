@@ -4,7 +4,7 @@ import { HTTP_STATUS } from '../constants/index.js';
 class UserController {
   getAll = async (req, res, next) => {
     try {
-      const users = await userService.getUsers();
+      const users = await userService.getUsers(req.query.role);
       res.status(HTTP_STATUS.OK).json({ status: 'success', payload: users });
     } catch (error) {
       next(error);

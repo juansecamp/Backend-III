@@ -13,8 +13,12 @@ export class UserService {
     this.repository = repository;
   }
 
-  async getUsers() {
-    return this.repository.getAll();
+  // se puede filtrar por rol, ej: ?role=courier
+  async getUsers(role) {
+    if (role !== undefined && !validRoles.includes(role)) {
+      throw new AppError(`Rol inválido. Valores permitidos: ${validRoles.join(', ')}`, HTTP_STATUS.BAD_REQUEST);
+    }
+    return this.repository.getAll(role ? { role } : {});
   }
 
   async getUserById(id) {
